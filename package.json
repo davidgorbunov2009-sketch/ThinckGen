@@ -1,0 +1,10 @@
+{
+  "name": "kaliningrad-tomorrow",
+  "version": "1.0.0",
+  "description": "Мой Калининград завтра — генератор городских идей",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}
