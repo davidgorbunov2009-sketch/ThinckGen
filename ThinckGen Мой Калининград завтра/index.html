@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="starry">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Мой Калининград завтра — Генератор городских идей</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="stars.css" />
+    
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=ТУТ_ВАШ_КЛЮЧ_ЯНДЕКС&lang=ru_RU" type="text/javascript"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+</head>
+<body>
+
+    <div class="modal-overlay hidden" id="apiModal">
+        <div class="modal-box">
+            <div class="modal-logo">🔑</div>
+            <div class="modal-title">Всё готово к работе!</div>
+            <div class="modal-sub">API-ключ настроен на сервере.<br>Нажмите кнопку, чтобы начать.</div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="useDemoMode()">Начать работу →</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-alert-overlay" id="customAlert">
+        <div class="custom-alert-box">
+            <span class="alert-icon">ℹ️</span>
+            <div class="alert-title" id="alertTitle">Заголовок</div>
+            <div class="alert-message" id="alertMessage">Сообщение</div>
+            <button class="alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <nav>
+        <button class="logo" onclick="showPage('main')">
+            <i class="fas fa-leaf"></i> Thinck<span>Gen</span>
+        </button>
+        <ul class="nav-links">
+            <li><a href="#" onclick="showPage('main'); return false;"><i class="fas fa-home"></i> Главная</a></li>
+            <li><a href="#" onclick="showPage('reviews'); return false;"><i class="fas fa-star"></i> Отзывы</a></li>
+            <li><a href="#" onclick="scrollToAbout(); return false;"><i class="fas fa-users"></i> О нас</a></li>
+            <li><a href="#" onclick="showPage('profile'); return false;" id="profile-link"><i class="fas fa-user"></i> <span id="nav-profile-text">Кабинет</span></a></li>
+        </ul>
+        <div class="nav-actions">
+            <button class="theme-toggle" id="theme-toggle" title="Сменить тему">
+                <i class="fas fa-sun"></i>
+            </button>
+            <button class="btn btn-outline btn-sm" id="auth-btn" onclick="openLogin()">
+                <i class="fas fa-sign-in-alt"></i> Войти
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="startAiAnalysis()">
+                <i class="fas fa-play"></i> Запустить
+            </button>
+            <span id="apiStatusBadge" class="api-badge hidden" onclick="changeApiKey()">✅ API подключён</span>
+            <span id="demoBadge" class="api-badge hidden" onclick="changeApiKey()">⚡ Демо-режим</span>
+        </div>
+    </nav>
+
+    <div class="progress-wrapper" id="progressWrapper">
+        <div class="progress-steps">
+            <div class="step-item active" id="step-1"><div class="step-circle">1</div><div class="step-label">Обращение</div></div>
+            <div class="step-item" id="step-2"><div class="step-circle">2</div><div class="step-label">Формулировка</div></div>
+            <div class="step-item" id="step-3"><div class="step-circle">3</div><div class="step-label">Проектирование</div></div>
+            <div class="step-item" id="step-4"><div class="step-circle">4</div><div class="step-label">Визуализация</div></div>
+            <div class="step-item" id="step-5"><div class="step-circle">5</div><div class="step-label">Коммуникация</div></div>
+        </div>
+    </div>
+
+    <main class="main">
+
+        <div class="card" id="level1">
+            <div class="card-header">
+                <div class="card-header-icon">💬</div>
+                <div class="card-header-text">
+                    <div class="card-level">Уровень 1</div>
+                    <div class="card-title">Обращение</div>
+                    <div class="card-desc">Опишите проблему или идею по улучшению города в свободной форме — так, как вы её видите</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <label for="ideaInput">Ваша идея или проблема</label>
+                <textarea id="ideaInput" placeholder="Например: В нашем районе совсем нет зелёных зон для отдыха. Люди вынуждены ехать через весь город в парк, хотя пустырей рядом полно…"></textarea>
+                <div class="char-counter"><span id="charCount">0</span> символов</div>
+
+                <div class="examples">
+                    <div class="examples-label">Примеры обращений</div>
+                    <div class="examples-grid">
+                        <div class="example-chip" onclick="setExample(0)">🌳 Нет зелёных зон для отдыха в микрорайоне, много пустырей</div>
+                        <div class="example-chip" onclick="setExample(1)">🚲 Нет велодорожек — добираться на велосипеде опасно</div>
+                        <div class="example-chip" onclick="setExample(2)">💡 Плохое освещение в парке вечером — небезопасно ходить</div>
+                        <div class="example-chip" onclick="setExample(3)">🎭 Нет культурного пространства для молодёжи и творчества</div>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btn1" onclick="goToLevel2()" disabled>
+                        <span>Передать ИИ-ассистенту</span><span>→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hidden" id="level2">
+            <div class="card-header">
+                <div class="card-header-icon">✍️</div>
+                <div class="card-header-text">
+                    <div class="card-level">Уровень 2</div>
+                    <div class="card-title">Формулировка</div>
+                    <div class="card-desc">ИИ преобразует ваш запрос в чёткое предложение по улучшению городской среды</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loader2" class="ai-loader">
+                    <div class="ai-loader-orb"></div>
+                    <div class="ai-loader-text">ИИ обрабатывает ваше обращение <span class="dot-flash"><span>.</span><span>.</span><span>.</span></span></div>
+                    <div class="ai-loader-sub">Анализируем контекст, выявляем ключевую потребность,<br>формулируем городскую инициативу</div>
+                </div>
+                <div id="result2" class="hidden"></div>
+            </div>
+        </div>
+
+        <div class="card hidden" id="level3">
+            <div class="card-header">
+                <div class="card-header-icon">📐</div>
+                <div class="card-header-text">
+                    <div class="card-level">Уровень 3</div>
+                    <div class="card-title">Проектирование</div>
+                    <div class="card-desc">ИИ генерирует описание проекта, смету расходов и перечень необходимых участников</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loader3" class="ai-loader">
+                    <div class="ai-loader-orb"></div>
+                    <div class="ai-loader-text">Разрабатываем проект <span class="dot-flash"><span>.</span><span>.</span><span>.</span></span></div>
+                    <div class="ai-loader-sub">Составляем техническое описание, рассчитываем бюджет,<br>определяем команду исполнителей</div>
+                </div>
+                <div id="result3" class="hidden"></div>
+            </div>
+        </div>
+
+        <div class="card hidden" id="level4">
+            <div class="card-header">
+                <div class="card-header-icon">🖼️</div>
+                <div class="card-header-text">
+                    <div class="card-level">Уровень 4</div>
+                    <div class="card-title">Визуализация</div>
+                    <div class="card-desc">ИИ формирует презентационные слайды для демонстрации проекта целевой аудитории</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loader4" class="ai-loader">
+                    <div class="ai-loader-orb"></div>
+                    <div class="ai-loader-text">Создаём слайды <span class="dot-flash"><span>.</span><span>.</span><span>.</span></span></div>
+                    <div class="ai-loader-sub">Формируем презентационные материалы</div>
+                </div>
+                <div id="result4" class="hidden"></div>
+            </div>
+        </div>
+
+        <div class="card hidden" id="level5">
+            <div class="card-header">
+                <div class="card-header-icon">📬</div>
+                <div class="card-header-text">
+                    <div class="card-level">Уровень 5</div>
+                    <div class="card-title">Коммуникация</div>
+                    <div class="card-desc">ИИ рекомендует профильные ведомства, организации и ответственных лиц для продвижения инициативы</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loader5" class="ai-loader">
+                    <div class="ai-loader-orb"></div>
+                    <div class="ai-loader-text">Формируем рекомендации <span class="dot-flash"><span>.</span><span>.</span><span>.</span></span></div>
+                    <div class="ai-loader-sub">Анализируем профильные ведомства Калининградской области,<br>определяем оптимальные каналы коммуникации</div>
+                </div>
+                <div id="result5" class="hidden"></div>
+            </div>
+        </div>
+
+        <div class="page" id="page-reviews">
+            <div class="hero page-hero">
+                <h1>Отзывы <span>клиентов</span></h1>
+                <p>Что говорят о нас архитекторы, девелоперы и городские активисты</p>
+            </div>
+            <div class="reviews-grid" id="reviews-container"></div>
+            <div class="review-cta">
+                <h3>Оставьте свой отзыв</h3>
+                <p>Мы ценим мнение каждого пользователя</p>
+                <button class="btn btn-primary" onclick="openReviewForm()"><i class="fas fa-pen"></i> Написать отзыв</button>
+            </div>
+            <div class="review-form-container" id="review-form-container" style="display:none;">
+                <h3>✍️ Новый отзыв</h3>
+                <div class="form-group"><label>Ваше имя</label><input type="text" id="review-name" placeholder="Иван Иванов" /></div>
+                <div class="form-group"><label>Должность</label><input type="text" id="review-role" placeholder="Архитектор" /></div>
+                <div class="form-group">
+                    <label>Оценка</label>
+                    <div class="star-row">
+                        <span class="star-select" data-value="1" onclick="selectStar(1)">☆</span>
+                        <span class="star-select" data-value="2" onclick="selectStar(2)">☆</span>
+                        <span class="star-select" data-value="3" onclick="selectStar(3)">☆</span>
+                        <span class="star-select" data-value="4" onclick="selectStar(4)">☆</span>
+                        <span class="star-select" data-value="5" onclick="selectStar(5)">☆</span>
+                        <span id="selected-stars-label">0/5</span>
+                    </div>
+                    <input type="hidden" id="review-rating" value="0" />
+                </div>
+                <div class="form-group"><label>Текст отзыва</label><textarea id="review-text" placeholder="Расскажите о вашем опыте использования ThinckGen..."></textarea></div>
+                <button class="btn btn-primary btn-block" onclick="submitReview()"><i class="fas fa-paper-plane"></i> Отправить отзыв</button>
+                <button class="btn btn-outline btn-block" onclick="closeReviewForm()">Отмена</button>
+            </div>
+        </div>
+
+        <div class="page" id="page-profile">
+            <div class="hero page-hero">
+                <h1>Личный кабинет</h1>
+                <p>Ваши сохранённые проекты и настройки</p>
+            </div>
+            <div class="profile-header" id="profile-header">
+                <div class="profile-avatar" id="profile-avatar">👤</div>
+                <div class="profile-info">
+                    <h2 id="profile-name">Гость</h2>
+                    <p id="profile-email">Вы не авторизованы</p>
+                </div>
+                <div class="profile-stats">
+                    <div class="stat"><div class="num" id="projects-count">0</div><div class="label">Проектов</div></div>
+                    <div class="stat"><div class="num" id="saved-count">0</div><div class="label">Сохранено</div></div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="logoutUser()" id="logout-btn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Выйти</button>
+            </div>
+            <div id="profile-content"></div>
+        </div>
+
+        <div class="about-section" id="about-section">
+            <h3 class="section-title">О нас</h3>
+            <div class="about-grid">
+                <div class="about-text">
+                    <h2>Миссия <span>ThinckGen</span></h2>
+                    <p>Мы создаём технологическую платформу, которая помогает городам расти умнее и устойчивее. Наш ИИ-движок анализирует пространственные данные, чтобы находить оптимальные решения для городских проектов.</p>
+                    <p>От экопарков до культурных центров — мы помогаем воплощать идеи, которые делают жизнь в городе комфортнее и интереснее.</p>
+                    <div class="about-stats">
+                        <div class="about-stat"><div class="num">12+</div><div class="label">Критериев анализа</div></div>
+                        <div class="about-stat"><div class="num">98%</div><div class="label">Точность подбора</div></div>
+                        <div class="about-stat"><div class="num">1.2k+</div><div class="label">Успешных проектов</div></div>
+                        <div class="about-stat"><div class="num">24/7</div><div class="label">Доступность</div></div>
+                    </div>
+                </div>
+                <div class="about-text">
+                    <h2>Наши преимущества</h2>
+                    <p class="adv-item"><i class="fas fa-robot"></i><span><strong>Искусственный интеллект</strong> — нейросеть анализирует 12 параметров</span></p>
+                    <p class="adv-item"><i class="fas fa-map-marked-alt"></i><span><strong>Пространственные данные</strong> — актуальные карты и кадастр</span></p>
+                    <p class="adv-item"><i class="fas fa-calculator"></i><span><strong>Финансовый анализ</strong> — смета, окупаемость, риски</span></p>
+                    <p class="adv-item"><i class="fas fa-leaf"></i><span><strong>Экологическая оценка</strong> — устойчивое развитие</span></p>
+                    <p class="adv-item"><i class="fas fa-balance-scale"></i><span><strong>Юридическая проверка</strong> — зонирование и нормы</span></p>
+                </div>
+            </div>
+
+            <div class="team-section">
+                <h3 class="team-title"><i class="fas fa-users"></i> Наша команда</h3>
+                <p class="team-subtitle">Создатели платформы ThinckGen</p>
+                <div class="team-grid-inline">
+                    <div class="team-card-inline"><div class="team-avatar">МВ</div><div class="team-info"><div class="team-name">Вишнивецкий Михаил</div><div class="team-role">CEO</div></div></div>
+                    <div class="team-card-inline"><div class="team-avatar">ДГ</div><div class="team-info"><div class="team-name">Горбунов Дэвид</div><div class="team-role">CTO</div></div></div>
+                    <div class="team-card-inline"><div class="team-avatar">АЯ</div><div class="team-info"><div class="team-name">Яланский Андрей</div><div class="team-role">Разработчик</div></div></div>
+                    <div class="team-card-inline"><div class="team-avatar">ЯС</div><div class="team-info"><div class="team-name">Стенин Ярослав</div><div class="team-role">Full-stack</div></div></div>
+                    <div class="team-card-inline"><div class="team-avatar">АА</div><div class="team-info"><div class="team-name">Алейников Максим</div><div class="team-role">Frontend</div></div></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div class="auth-modal" id="login-modal">
+        <div class="auth-box">
+            <button class="close-btn" onclick="closeAuth()">&times;</button>
+            <h2>Вход</h2>
+            <p class="subtitle">Войдите в свой аккаунт ThinckGen</p>
+            <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="example@mail.ru" /></div>
+            <div class="form-group"><label>Пароль</label><input type="password" id="login-password" placeholder="••••••••" /></div>
+            <button class="btn-auth" onclick="loginUser()">Войти</button>
+            <div class="switch-link">Нет аккаунта? <span onclick="switchAuth('register')">Зарегистрироваться</span></div>
+        </div>
+    </div>
+
+    <div class="auth-modal" id="register-modal">
+        <div class="auth-box">
+            <button class="close-btn" onclick="closeAuth()">&times;</button>
+            <h2>Регистрация</h2>
+            <p class="subtitle">Создайте аккаунт ThinckGen</p>
+            <div class="form-group"><label>Имя</label><input type="text" id="register-name" placeholder="Иван Иванов" /></div>
+            <div class="form-group"><label>Email</label><input type="email" id="register-email" placeholder="example@mail.ru" /></div>
+            <div class="form-group"><label>Пароль</label><input type="password" id="register-password" placeholder="••••••••" /></div>
+            <button class="btn-auth" onclick="registerUser()">Создать аккаунт</button>
+            <div class="switch-link">Уже есть аккаунт? <span onclick="switchAuth('login')">Войти</span></div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/reviews.js"></script>
+    <script src="js/stars.js"></script>
+</body>
+</html>
